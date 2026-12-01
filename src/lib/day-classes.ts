@@ -1,6 +1,6 @@
 // The classes of one day, as the 今日・明日 list on the timetable shows them: the term, odd and
 // even weeks, days off, cancellations and classes moved to or from the day all taken in.
-import { examOn, offOn, type CalendarDay, type ClassMove } from './calendar';
+import { examOn, movedOnto, offOn, type CalendarDay, type ClassMove } from './calendar';
 import { meetsInWeek, type WeekPattern } from './courses';
 import { termIsOn } from './terms';
 import { weekdayOf } from './time';
@@ -62,6 +62,8 @@ export function classesOn(
 		if (!term) continue;
 		for (const s of c.slots) {
 			if (s.weekday !== weekday || !meetsInWeek(s.week, term.startDate, date)) continue;
+			// The same class moved onto this period from another day is listed once, as moved
+			if (movedOnto(c.moves, date, s.period, s.span)) continue;
 			const away = c.moves?.find((m) => m.fromDate === date);
 			const status = away ? 'away' : c.cancels?.includes(date) ? 'cancel' : 'on';
 			item(c, s.period, s.span, s.room, status, away);

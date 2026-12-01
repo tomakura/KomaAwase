@@ -23,7 +23,8 @@
 
 <script lang="ts">
 	import { wrapTitle } from '$lib/wrap-title';
-	import { offOn } from '$lib/calendar';
+	import { fitLines } from '$lib/fit-lines';
+	import { movedOnto, offOn } from '$lib/calendar';
 	import { DAY_NAMES, absenceRisk, courseColor, meetsInWeek, periodsOn } from '$lib/courses';
 	import { addDays, monthDay, toMinutes, type TokyoTime, weekdayOf } from '$lib/time';
 
@@ -128,6 +129,8 @@
 							.sort()[0] ?? null);
 				const meets = meetsInWeek(slot.week, termStart, clock.date);
 				const date = dateOf(slot.weekday);
+				// The same class moved onto this period from another day shows once, as moved
+				if (showToday && movedOnto(course.moves, date, slot.period, slot.span)) return [];
 				const off = offDay(slot.weekday) ? date : null;
 				const away = course.moves?.some((m) => m.fromDate === date) ? date : null;
 				const live = cancel === clock.date || off || away === clock.date || !meets ? null : session(slot.weekday, row, span);
@@ -191,7 +194,7 @@
 	>
 		<!-- Recreated when the title changes, since wrapTitle replaces the text it was given -->
 		{#key course.title}
-			<span class="title" use:wrapTitle={course.title}>{course.title}</span>
+			<span class="title" use:wrapTitle={course.title} use:fitLines>{course.title}</span>
 		{/key}
 		{#if course.sharedChanged}<span class="changed" title="ほかの人が内容を直しました" aria-label="内容が変わりました"></span>{/if}
 		{#if live}<span class="left">あと{live.left}分</span>{/if}
@@ -438,21 +441,34 @@
 		box-shadow: inset 0 0 0 2px var(--ink);
 	}
 
+	/* Tighter while in session, so the time left still leaves the name three lines */
+	.course.live {
+		padding-top: 4px;
+		padding-bottom: 4px;
+		gap: 1px;
+	}
+
 	.left {
 		flex-shrink: 0;
 		align-self: center;
 		font-size: 10px;
+		line-height: 1.1;
 		font-weight: 700;
 		color: oklch(from var(--c) var(--live-text-l) calc(c + var(--live-text-dc)) h);
 	}
 
-	/* A long title is cut off rather than pushing the room out of the cell. */
+	/* A long title is cut off rather than pushing the room out of the cell: at three lines, or
+	   as many as fit beside the rest (fitLines), with an ellipsis. */
 	.title {
-		min-height: 0;
+		flex-shrink: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: var(--lines, 3);
+		line-clamp: var(--lines, 3);
 		overflow: hidden;
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 700;
-		line-height: 1.25;
+		line-height: 1.2;
 		word-break: keep-all;
 		overflow-wrap: anywhere;
 		/* A word too long for the cell still never starts a line with ー or a small kana */
@@ -470,6 +486,7 @@
 		color: var(--surface);
 		font-size: 10px;
 		font-weight: 700;
+		line-height: 1.3;
 		white-space: nowrap;
 	}
 
@@ -494,6 +511,7 @@
 		border-radius: 5px;
 		background: var(--surface);
 		font-size: 10px;
+		line-height: 1.3;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
