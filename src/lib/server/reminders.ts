@@ -57,7 +57,7 @@ WHERE ${START} - r.minutes = ?
 	AND NOT EXISTS (SELECT 1 FROM course_notes n WHERE n.course_id = c.id AND n.kind = 'cancel' AND n.date = ?)
 	AND NOT EXISTS (SELECT 1 FROM calendar_entries ce WHERE ce.timetable_id = t.id AND ce.kind = 'off' AND ce.start_date <= ? AND ce.end_date >= ?)
 	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.from_date = ?)
-	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.to_date = ? AND p.number >= mv.period AND p.number < mv.period + mv.span)`;
+	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.to_date = ? AND mv.period < s.period_number + s.span AND s.period_number < mv.period + mv.span)`;
 
 // A class moved to today (course_moves), in the period it moved to. Parameters: year, date, now.
 const MOVED = `

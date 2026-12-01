@@ -19,10 +19,14 @@ export function fitLines(node: HTMLElement, max = 3) {
 	}
 	const resized = new ResizeObserver(fit);
 	resized.observe(cell);
+	// A label or the time left coming or going leaves the cell its size
+	const changed = new MutationObserver(fit);
+	changed.observe(cell, { childList: true });
 	fit();
 	return {
 		destroy() {
 			resized.disconnect();
+			changed.disconnect();
 		}
 	};
 }
