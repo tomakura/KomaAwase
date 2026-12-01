@@ -4,6 +4,10 @@ import { isDate, monthDay } from './time';
 export type CalendarDay = { id?: string; kind: 'off' | 'exam'; label: string; start: string; end: string };
 export type ClassMove = { id: string; fromDate: string; toDate: string; period: number; span: number; room: string | null };
 
+/** A class moved onto `date` over some of the periods from `period` (for `span`): the regular class there is shown as that one */
+export const movedOnto = (moves: ClassMove[] | undefined, date: string, period: number, span: number) =>
+	(moves ?? []).some((m) => m.toDate === date && m.period < period + span && period < m.period + m.span);
+
 export const CALENDAR_LABEL_MAX = 30;
 // Per timetable: a year's holidays are about twenty
 export const CALENDAR_MAX = 300;

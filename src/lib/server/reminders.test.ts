@@ -279,6 +279,14 @@ describe('sendDueReminders', () => {
 		expect(sent.map((s) => [s.message.title, s.message.body])).toEqual([['5限 サンプル演習 II が10分後に始まります', '16:00開始 · B2']]);
 	});
 
+	it('sends once for a class moved onto its own period', async () => {
+		const w = world();
+		// The class of Tuesday 9/22 held on Tuesday 9/29 in its own 3rd period, in another room
+		w.run(`INSERT INTO course_moves (id, course_id, from_date, to_date, period, span, room) VALUES ('m1', 'c1', '2026-09-22', '2026-09-29', 3, 1, 'B2')`);
+		const { sent } = await fire(w, TUESDAY_1230);
+		expect(sent.map((s) => s.message.body)).toEqual(['12:40開始 · B2']);
+	});
+
 	it('sends nothing in the quiet hours the person chose', async () => {
 		const w = world();
 		w.run(`UPDATE users SET notify = '{"quiet":{"from":"12:00","to":"13:00"}}' WHERE id = 'u1'`);

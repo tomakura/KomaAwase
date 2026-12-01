@@ -29,7 +29,7 @@ UNION ALL SELECT DISTINCT t.user_id, 0, 1 FROM courses c JOIN timetables t ON t.
 // the notification falls in the break before it, not during the period before. The term and
 // the odd/even week are judged afterwards. A course synced with the shared data is read from
 // it (its title and slots, as the timetable shows them); any other from the person's own rows.
-// Parameters: year, weekday, now, date (four times), then the same again for the synced courses.
+// Parameters: year, weekday, now, date (five times), then the same again for the synced courses.
 const due = (synced: boolean) => `
 SELECT r.minutes AS lead, r.att AS att, c.attendance_url AS attendanceUrl, u.notify AS notify, ps.id AS deviceId, ps.endpoint, ps.p256dh, ps.auth,
 	c.id AS courseId, ${synced ? 'sc.title' : 'c.title'} AS title, s.id AS slotId, s.room, s.week_pattern AS week,
@@ -56,7 +56,8 @@ WHERE ${START} - r.minutes = ?
 	AND (r.att = 0 OR (c.attendance_url IS NOT NULL AND p.number = s.period_number))
 	AND NOT EXISTS (SELECT 1 FROM course_notes n WHERE n.course_id = c.id AND n.kind = 'cancel' AND n.date = ?)
 	AND NOT EXISTS (SELECT 1 FROM calendar_entries ce WHERE ce.timetable_id = t.id AND ce.kind = 'off' AND ce.start_date <= ? AND ce.end_date >= ?)
-	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.from_date = ?)`;
+	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.from_date = ?)
+	AND NOT EXISTS (SELECT 1 FROM course_moves mv WHERE mv.course_id = c.id AND mv.to_date = ? AND p.number >= mv.period AND p.number < mv.period + mv.span)`;
 
 // A class moved to today (course_moves), in the period it moved to. Parameters: year, date, now.
 const MOVED = `
@@ -132,7 +133,7 @@ export async function sendDueReminders(
 	const year = academicYear(now.date);
 	const minute = Math.floor(now.minutes);
 	if (!(await (times ?? ((y) => reminderTimes(env.DB, y)))(year)).has(minute)) return 0;
-	const params = [year, now.weekday, minute, now.date, now.date, now.date, now.date];
+	const params = [year, now.weekday, minute, now.date, now.date, now.date, now.date, now.date];
 	const { results } = await env.DB.prepare(DUE)
 		.bind(...params, ...params, year, now.date, minute)
 		.all<Row>();

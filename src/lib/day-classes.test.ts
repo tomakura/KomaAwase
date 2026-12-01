@@ -44,4 +44,11 @@ describe('classesOn', () => {
 		expect(classesOn('2026-10-05', { terms, periods, courses: [c] }).items[0].status).toBe('away');
 		expect(classesOn('2026-10-07', { terms, periods, courses: [c] }).items).toMatchObject([{ period: 5, start: '16:20', status: 'moved' }]);
 	});
+
+	it('shows a class moved onto its own period once, as moved', () => {
+		// The 9/28 class held on 10/5 in the same periods, where it also meets every week
+		const move = { id: 'm', fromDate: '2026-09-28', toDate: '2026-10-05', period: 1, span: 2, room: 'B202' };
+		const { items } = classesOn('2026-10-05', { terms, periods, courses: [course({ moves: [move] })] });
+		expect(items).toMatchObject([{ period: 1, room: 'B202', status: 'moved' }]);
+	});
 });
