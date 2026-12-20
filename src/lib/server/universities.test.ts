@@ -120,6 +120,7 @@ describe('sendUniversityRequest', () => {
 		const t = world();
 		const uni = { name: 'ふつう大学' };
 		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'gmail.com', note: '' })).toMatchObject({ status: 400 });
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: '@biglobe.ne.jp', note: '' })).toMatchObject({ status: 400 });
 		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'だいがく', note: '' })).toMatchObject({ status: 400 });
 		for (let i = 0; i < 10; i++) t.run(`INSERT INTO feedback (id, user_id, kind, body) VALUES ('f${i}', 'u2', 'bug', 'x')`);
 		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'example.ac.jp', note: '' })).toMatchObject({ status: 429 });
