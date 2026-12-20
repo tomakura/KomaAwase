@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Db } from './db';
 import { cleanText } from '$lib/text';
-import { courses, reports, sharedCourses, timetables, universities, univVerifications, users, verifyTokens } from './db/schema';
+import { courses, feedback, reports, sharedCourses, timetables, universities, univVerifications, users, verifyTokens } from './db/schema';
 
 export const UNIVERSITY_NAME_MAX = 40;
 // A university someone typed in is offered to others once this many people use it, so a
@@ -37,7 +37,12 @@ export function listUniversities(db: Db) {
 /** The universities people typed in, with how many use each, for the admin page */
 export function listUserUniversities(db: Db) {
 	return db
-		.select({ id: universities.id, name: universities.name, users: count(users.id) })
+		.select({
+			id: universities.id,
+			name: universities.name,
+			users: count(users.id),
+			domains: sql<number>`json_array_length(${universities.emailDomains})`
+		})
 		.from(universities)
 		.leftJoin(users, eq(users.universityId, universities.id))
 		.where(eq(universities.source, 'user'))
@@ -67,6 +72,49 @@ export function emailMatchesDomains(email: string, domains: string[]) {
 	return domains.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
+// Free mail and phone carriers: an address there says nothing about a university, so one is
+// never taken as a university's domain, by the admin or in an application
+const NOT_UNIVERSITY_DOMAINS = new Set([
+	'gmail.com', 'googlemail.com', 'icloud.com', 'me.com', 'mac.com', 'yahoo.co.jp', 'yahoo.com', 'ymail.ne.jp',
+	'outlook.com', 'outlook.jp', 'hotmail.com', 'hotmail.co.jp', 'live.jp', 'live.com', 'msn.com', 'aol.com',
+	'proton.me', 'protonmail.com', 'docomo.ne.jp', 'ezweb.ne.jp', 'au.com', 'softbank.ne.jp', 'i.softbank.jp', 'ymobile.ne.jp'
+]);
+export const DOMAIN_MAX = 100;
+export const DOMAINS_MAX = 10;
+
+/** One mail domain as typed (「@u.example.ac.jp」 too), or null when it isn't one */
+export function parseDomain(input: string): string | null {
+	const d = input.normalize('NFKC').trim().toLowerCase().replace(/^@/, '');
+	if (!d || d.length > DOMAIN_MAX) return null;
+	if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d)) return null;
+	return d;
+}
+
+/** Whether a domain is a free mail or a phone carrier's, never a university's */
+export const isPersonalMailDomain = (domain: string) => NOT_UNIVERSITY_DOMAINS.has(domain);
+
+/**
+ * Sets the mail domains of a user-made university, which opens 在籍確認 for it (and with it the
+ * shared courses and screenshot import). `input` is one or more domains, split by spaces,
+ * commas or new lines; empty closes it again. Null when saved, else what is wrong.
+ */
+export async function setUniversityDomains(db: Db, id: string, input: string) {
+	const parts = input.split(/[\s,、，]+/).filter(Boolean);
+	const domains: string[] = [];
+	for (const part of parts) {
+		const d = parseDomain(part);
+		if (!d) return `「${part.slice(0, DOMAIN_MAX)}」はメールのドメインではありません`;
+		if (isPersonalMailDomain(d)) return `${d} は大学のドメインではありません`;
+		if (!domains.includes(d)) domains.push(d);
+	}
+	if (domains.length > DOMAINS_MAX) return `ドメインは${DOMAINS_MAX}個までです`;
+	await db
+		.update(universities)
+		.set({ emailDomains: domains })
+		.where(and(eq(universities.id, id), eq(universities.source, 'user')));
+	return null;
+}
+
 /** A university someone typed in, for the admin to rename or delete; presets are left alone */
 export function getUserUniversity(db: Db, id: string) {
 	return db
@@ -74,6 +122,7 @@ export function getUserUniversity(db: Db, id: string) {
 			id: universities.id,
 			name: universities.name,
 			users: count(users.id),
+			emailDomains: universities.emailDomains,
 			createdBy: universities.createdBy,
 			creator: sql<string | null>`(select u.nickname from users u where u.id = "universities"."created_by")`
 		})
@@ -157,4 +206,57 @@ export async function deleteUniversity(db: Db, id: string) {
 		db.delete(verifyTokens).where(eq(verifyTokens.universityId, id)),
 		db.delete(universities).where(and(eq(universities.id, id), eq(universities.source, 'user')))
 	]);
+}
+
+/** Names of the universities whose members can take 在籍確認 (they have a mail domain) */
+export async function verifiableNames(db: Db) {
+	const rows = await db
+		.select({ name: universities.name })
+		.from(universities)
+		.where(sql`json_array_length(${universities.emailDomains}) > 0`);
+	return rows.map((r) => r.name);
+}
+
+export const REQUEST_NOTE_MAX = 500;
+// Sends of 不具合・要望 a day, the limit an application shares with them
+export const FEEDBACK_DAILY_MAX = 10;
+// How an application starts in 不具合・要望, so the admin sees it for what it is
+export const requestHeading = (name: string) => `【大学の対応申請】${name}`;
+
+/**
+ * An application for a university to take 在籍確認: sent as a 要望 (feedback) with the
+ * university and the mail domain the person gave, for the admin to check and set by hand.
+ * One per person and university. Null when sent, else the message and status to show.
+ */
+export async function sendUniversityRequest(
+	db: Db,
+	userId: string,
+	university: { name: string },
+	input: { domain: string; note: string }
+): Promise<{ message: string; status: number } | null> {
+	const domain = parseDomain(input.domain);
+	if (!domain) return { message: '大学のメールアドレスの@から後ろを入れてください（例：mail.example.ac.jp）', status: 400 };
+	if (isPersonalMailDomain(domain)) return { message: `${domain} は大学のアドレスではありません。大学から配られたアドレスの@から後ろを入れてください`, status: 400 };
+	const note = input.note.trim();
+	if ([...note].length > REQUEST_NOTE_MAX) return { message: `ひとことは${REQUEST_NOTE_MAX}文字までです`, status: 400 };
+	const heading = requestHeading(university.name);
+	const body = `${heading}\nメールのドメイン：${domain}${note ? `\n\n${note}` : ''}`;
+	const prefix = `${heading}\n`;
+	// substr counts characters, not UTF-16 units
+	const prefixLength = [...prefix].length;
+	const since = Date.now() - 24 * 60 * 60 * 1000;
+	const sent = await db
+		.select({ id: feedback.id })
+		.from(feedback)
+		.where(and(eq(feedback.userId, userId), sql`substr(${feedback.body}, 1, ${prefixLength}) = ${prefix}`))
+		.get();
+	if (sent) return { message: 'この大学の申請はもう送っています。返事は「不具合・要望を送る」の「送ったもの」に届きます', status: 409 };
+	// Counted and saved in one statement, as in /feedback
+	const saved = await db.run(sql`
+		insert into ${feedback} (id, user_id, kind, body)
+		select ${crypto.randomUUID()}, ${userId}, 'request', ${body}
+		where (select count(*) from ${feedback} where ${feedback.userId} = ${userId} and ${feedback.createdAt} >= ${since}) < ${FEEDBACK_DAILY_MAX}
+		and not exists (select 1 from ${feedback} where ${feedback.userId} = ${userId} and substr(${feedback.body}, 1, ${prefixLength}) = ${prefix})`);
+	if (!saved.meta.changes) return { message: '本日の送信上限に達しました。明日もう一度送ってください', status: 429 };
+	return null;
 }
