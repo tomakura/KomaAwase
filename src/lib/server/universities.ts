@@ -77,7 +77,8 @@ export function emailMatchesDomains(email: string, domains: string[]) {
 const NOT_UNIVERSITY_DOMAINS = new Set([
 	'gmail.com', 'googlemail.com', 'icloud.com', 'me.com', 'mac.com', 'yahoo.co.jp', 'yahoo.com', 'ymail.ne.jp',
 	'outlook.com', 'outlook.jp', 'hotmail.com', 'hotmail.co.jp', 'live.jp', 'live.com', 'msn.com', 'aol.com',
-	'proton.me', 'protonmail.com', 'docomo.ne.jp', 'ezweb.ne.jp', 'au.com', 'softbank.ne.jp', 'i.softbank.jp', 'ymobile.ne.jp'
+	'proton.me', 'protonmail.com', 'zoho.com', 'yandex.com', 'mail.com', 'gmx.com', 'excite.co.jp',
+	'biglobe.ne.jp', 'nifty.com', 'ocn.ne.jp', 'dion.ne.jp', 'so-net.ne.jp', 'plala.or.jp', 'docomo.ne.jp', 'ezweb.ne.jp', 'au.com', 'softbank.ne.jp', 'i.softbank.jp', 'ymobile.ne.jp'
 ]);
 export const DOMAIN_MAX = 100;
 export const DOMAINS_MAX = 10;
@@ -257,6 +258,15 @@ export async function sendUniversityRequest(
 		select ${crypto.randomUUID()}, ${userId}, 'request', ${body}
 		where (select count(*) from ${feedback} where ${feedback.userId} = ${userId} and ${feedback.createdAt} >= ${since}) < ${FEEDBACK_DAILY_MAX}
 		and not exists (select 1 from ${feedback} where ${feedback.userId} = ${userId} and substr(${feedback.body}, 1, ${prefixLength}) = ${prefix})`);
-	if (!saved.meta.changes) return { message: '本日の送信上限に達しました。明日もう一度送ってください', status: 429 };
+	if (!saved.meta.changes) {
+		// The same application sent twice at once: the other one was saved
+		const other = await db
+			.select({ id: feedback.id })
+			.from(feedback)
+			.where(and(eq(feedback.userId, userId), sql`substr(${feedback.body}, 1, ${prefixLength}) = ${prefix}`))
+			.get();
+		if (other) return { message: 'この大学の申請はもう送っています。返事は「不具合・要望を送る」の「送ったもの」に届きます', status: 409 };
+		return { message: '本日の送信上限に達しました。明日もう一度送ってください', status: 429 };
+	}
 	return null;
 }

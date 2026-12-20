@@ -41,6 +41,10 @@ export const actions: Actions = {
 		if (!university) redirect(303, '/more/university');
 		if (university.domains.length) return fail(409, { message: 'この大学は在籍確認に対応しています' });
 		const form = await request.formData();
+		// The university was changed in another tab after this page was opened
+		if (form.get('university') !== university.name) {
+			return fail(409, { message: '大学が変わりました。もう一度開き直してください' });
+		}
 		const failed = await sendUniversityRequest(locals.db, me.id, university, {
 			domain: String(form.get('domain') ?? ''),
 			note: String(form.get('note') ?? '')

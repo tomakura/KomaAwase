@@ -40,6 +40,7 @@
 			<p class="lead">
 				{data.university.name}は、まだ在籍確認に対応していません。対応すると、在籍確認をした人どうしで授業のデータを共有でき、スクリーンショットからの読み込みも使えるようになります。
 			</p>
+			<input type="hidden" name="university" value={data.university.name} />
 			<label class="field">
 				大学のメールアドレスの@から後ろ
 				<input

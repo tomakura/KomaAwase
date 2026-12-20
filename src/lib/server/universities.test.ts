@@ -87,6 +87,7 @@ describe('setUniversityDomains', () => {
 		]);
 		expect(await verifiableNames(t.db)).toContain('ふつう大学');
 		expect(await setUniversityDomains(t.db, 'ok', 'gmail.com')).toMatch(/大学のドメインではありません/);
+		expect(await setUniversityDomains(t.db, 'ok', 'biglobe.ne.jp')).toMatch(/大学のドメインではありません/);
 		expect(await setUniversityDomains(t.db, 'ok', 'not a domain')).toMatch(/ドメインではありません/);
 		// Unchanged by a refused save; emptied by an empty one
 		expect(await verifiableNames(t.db)).toContain('ふつう大学');
