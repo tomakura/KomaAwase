@@ -38,3 +38,8 @@ relay/koma-files-secret.php
 /scripts/syllabus/*.csv
 /scripts/syllabus/rooms-*
 !/scripts/syllabus/package.json
+
+# Local work output (videos, frames, scratch)
+/artifacts/
+/pv/
+/out*.json
