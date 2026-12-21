@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const self = members.find((m) => m.id === me.id)!;
 	const manager = isManager(group, self);
 	return {
-		group: { id: group.id, name: group.name, approval: group.approval },
+		group: { id: group.id, name: group.name, icon: group.icon, approval: group.approval },
 		isOwner: isOwner(group, me.id),
 		isManager: manager,
 		// Who is waiting to be let in, and who was made to leave: the owner's and admins' to decide
@@ -94,7 +94,7 @@ export const actions: Actions = {
 	leave: async (event) => {
 		const { me, group } = await member(event);
 		await leaveGroup(event.locals.db, group.id, me.id);
-		redirect(303, '/friends');
+		redirect(303, '/friends?tab=groups');
 	},
 	report: async (event) => {
 		const { me, group } = await member(event);
@@ -173,6 +173,6 @@ export const actions: Actions = {
 	delete: async (event) => {
 		const { group } = await owner(event);
 		await deleteGroup(event.locals.db, group.id);
-		redirect(303, '/friends');
+		redirect(303, '/friends?tab=groups');
 	}
 };

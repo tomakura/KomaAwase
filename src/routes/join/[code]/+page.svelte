@@ -15,7 +15,11 @@
 
 <main>
 	<div class="group">
-		<span class="group-icon"><Icon name="users" size={40} /></span>
+		{#if data.icon}
+			<span class="group-icon letters" style:background={data.icon.hex} aria-hidden="true">{data.icon.text}</span>
+		{:else}
+			<span class="group-icon"><Icon name="users" size={40} /></span>
+		{/if}
 		{#if data.name}<h1>{data.name}</h1>{/if}
 		{#if !data.guest}<p class="count">{data.members}人が参加しています</p>{/if}
 	</div>
@@ -89,6 +93,13 @@
 		border-radius: 24px;
 		background: var(--slot);
 		color: var(--ink-soft);
+	}
+
+	.letters {
+		color: #fffdf8;
+		font-size: 38px;
+		font-weight: 700;
+		line-height: 1;
 	}
 
 	h1 {

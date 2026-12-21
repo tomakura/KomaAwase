@@ -186,6 +186,7 @@ export function listMyGroups(db: Db, userId: string) {
 		.select({
 			id: groups.id,
 			name: groups.name,
+			icon: groups.icon,
 			members: count(groupMembers.userId),
 			share: mine.shareTimetable,
 			freeOnly: mine.freeOnly,
@@ -382,6 +383,7 @@ export async function groupsWithSharers(db: Db, userId: string) {
 	return mineRows.map((g) => ({
 		id: g.id,
 		name: g.name,
+		icon: g.icon,
 		memberIds: members.filter((m) => m.groupId === g.id && m.userId !== userId).map((m) => m.userId)
 	}));
 }

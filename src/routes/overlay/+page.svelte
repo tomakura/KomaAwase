@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { goto, replaceState } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { fade, slide } from 'svelte/transition';
 	import BottomNav from '$lib/components/BottomNav.svelte';
+	import OverlayPicker from '$lib/components/OverlayPicker.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Sheet from '$lib/components/Sheet.svelte';
@@ -13,7 +15,7 @@
 	import { glide } from '$lib/glide';
 	import { iconOf } from '$lib/icons';
 	import { motion, still } from '$lib/motion';
-	import { OVERLAY_COOKIE, cellKey, classFill, lookingAt, overlay, termOn, type OverlayGroup, type OverlayPerson } from '$lib/overlay';
+	import { OVERLAY_COOKIE, cellKey, classFill, facesOf, lookingAt, overlay, termOn, type OverlayGroup, type OverlayPerson } from '$lib/overlay';
 	import { copyText, shareText } from '$lib/share';
 	import { currentTerm } from '$lib/terms';
 	import { tokyoTime } from '$lib/time';
@@ -26,7 +28,7 @@
 	const term = $derived(data.mine.terms.find((t) => t.id === termId));
 	const date = $derived(lookingAt(term, today));
 
-	// The chips answer at once; the timetables follow when the page data comes back.
+	// The choice shows at once; the timetables follow when the page data comes back.
 	// svelte-ignore state_referenced_locally
 	let selected = $state<string[]>(data.selected);
 	$effect(() => {
@@ -34,9 +36,14 @@
 	});
 
 	const people = $derived(new Map([[data.me.id, { ...data.me, university: null, friend: true }], ...data.people.map((p) => [p.id, p] as const)]));
-	const friends = $derived(data.people.filter((p) => p.friend));
-	// Group members who aren't friends appear as chips once they are chosen.
-	const others = $derived(data.people.filter((p) => !p.friend && selected.includes(p.id)));
+	const chosen = $derived(selected.flatMap((id) => people.get(id) ?? []));
+	const nobody = $derived(!data.people.length && !data.groups.length);
+
+	let picker = $state<OverlayPicker>();
+	// Come here from a group with more members than fit: choose among them
+	onMount(() => {
+		if (data.chooseFrom) picker?.show([], data.chooseFrom);
+	});
 
 	function query(next: string[]) {
 		const params = new URLSearchParams();
@@ -47,18 +54,14 @@
 
 	function apply(next: string[]) {
 		// Others' timetables come from the server. Without a connection the choice stays as it is
-		// (the chip, and the cookie that keeps it), and the reason is shown, unless that view was kept.
+		// (the people shown, and the cookie that keeps it), and the reason is shown, unless that view was kept.
 		if (!connection.guardNavigation(new URL(query(next), location.href), location.pathname)) return;
 		selected = next;
 		document.cookie = `${OVERLAY_COOKIE}=${next.join(',')}; path=/; max-age=31536000; samesite=lax`;
 		goto(query(next), { replaceState: true, noScroll: true, keepFocus: true });
 	}
 
-	const toggle = (id: string) => apply(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
-	const groupOn = (g: (typeof data.groups)[number]) => g.memberIds.length > 0 && g.memberIds.every((id) => selected.includes(id));
-	function toggleGroup(g: (typeof data.groups)[number]) {
-		apply(groupOn(g) ? selected.filter((id) => !g.memberIds.includes(id)) : [...new Set([...selected, ...g.memberIds])]);
-	}
+	const remove = (id: string) => apply(selected.filter((x) => x !== id));
 
 	// Everyone's classes in the term being looked at: the viewer's by the tab, others' by the date
 	const layers = $derived.by((): OverlayPerson[] => {
@@ -153,38 +156,27 @@
 
 	<TermBar year={data.year} terms={data.mine.terms} bind:termId onchange={() => replaceState(query(selected), {})} />
 
-	<div class="chips" role="group" aria-label="重ねる人">
-		<span class="chip me" style:--p={colorOf(data.me.id)}><UserIcon user={data.me} size={24} short />自分</span>
-		{#each friends as f (f.id)}
-			<button type="button" class="chip" style:--p={colorOf(f.id)} aria-pressed={selected.includes(f.id)} onclick={() => toggle(f.id)}>
-				<UserIcon user={f} size={24} short />{f.nickname}
-			</button>
-		{/each}
-		{#each others as f (f.id)}
-			<button type="button" class="chip" style:--p={colorOf(f.id)} aria-pressed="true" onclick={() => toggle(f.id)}>
-				<UserIcon user={f} size={24} short />{f.nickname}
-			</button>
-		{/each}
-		{#each data.groups as g (g.id)}
-			<button
-				type="button"
-				class="chip group"
-				aria-pressed={groupOn(g)}
-				disabled={!g.memberIds.length}
-				onclick={() => toggleGroup(g)}
-			>
-				<Icon name="users" size={16} />{g.name}
-			</button>
-		{/each}
+	<div class="who-row">
+		<div class="chips" role="group" aria-label="重ねている人">
+			<span class="chip me" style:--p={colorOf(data.me.id)}><UserIcon user={data.me} size={24} short />自分</span>
+			{#each chosen as p (p.id)}
+				<button type="button" class="chip" style:--p={colorOf(p.id)} aria-label="{p.nickname}さんを外す" onclick={() => remove(p.id)}>
+					<UserIcon user={p} size={24} short />{p.nickname}<Icon name="close" size={14} />
+				</button>
+			{/each}
+		</div>
+		<button type="button" class="pick" aria-label="重ねる人を選ぶ" onclick={() => picker?.show(selected)}>
+			<Icon name="plus" size={22} />
+		</button>
 	</div>
 
-	{#if !friends.length && !data.groups.length}
+	{#if nobody}
 		<p class="hint">
 			友だちを追加すると、時間割を重ねて、みんなが空いているコマを探せます。
 			<a href="/friends/add">友だちを追加する</a>
 		</p>
 	{:else if !selected.length}
-		<p class="hint">重ねる人を選んでください。</p>
+		<p class="hint">＋から、重ねる人を選んでください。</p>
 	{/if}
 
 	<div class="grid" use:glide={days.length} style:--days={days.length} style:--periods={data.mine.periods.length}>
@@ -210,10 +202,12 @@
 					onclick={() => (open = { weekday: day, period: p.number })}
 				>
 					{#each groups as g (g.key)}
+						{@const faces = facesOf(g.people)}
 						<span class="course" style:background={fillOf(g)} transition:fade={motion(200)}>
 							<span class="title">{g.title}</span>
 							<span class="people">
-								{#each g.people as x (x.id)}<UserIcon user={personOf(x.id)} size={16} short />{/each}
+								{#each faces.shown as x (x.id)}<UserIcon user={personOf(x.id)} size={16} short />{/each}
+								{#if faces.more}<span class="more">+{faces.more}</span>{/if}
 							</span>
 						</span>
 					{/each}
@@ -225,7 +219,7 @@
 	<section class="free-card">
 		<h2>みんな空いてるコマ</h2>
 		{#if alone}
-			<p>友だちを選択すると表示されます</p>
+			<p>＋から人を選ぶと表示されます</p>
 		{:else if result.free.length}
 			<!-- By day, which reads faster than one chip per slot -->
 			<div class="free-days">
@@ -258,6 +252,8 @@
 	<BottomNav current="friends" />
 </div>
 
+<OverlayPicker bind:this={picker} people={data.people} groups={data.groups} onapply={apply} />
+
 <Sheet
 	open={!!open}
 	onclose={() => (open = null)}
@@ -286,69 +282,69 @@
 </Sheet>
 
 <style>
-	.chips {
+	.who-row {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		padding: 0 16px 12px;
+		align-items: center;
+		gap: 8px;
+		padding: 0 16px 12px 0;
 	}
 
+	/* One row however many are chosen; it scrolls sideways */
+	.chips {
+		flex-grow: 1;
+		min-width: 0;
+		display: flex;
+		gap: 6px;
+		overflow-x: auto;
+		padding-left: 16px;
+		scrollbar-width: none;
+	}
+
+	/* Each person's chip is in their color, the one their classes are in below */
 	.chip {
 		height: 36px;
 		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
+		flex-shrink: 0;
 		gap: 6px;
-		padding: 0 12px 0 6px;
-		border: 1px solid var(--line-strong);
+		padding: 0 8px 0 6px;
+		border: 1px solid var(--p);
 		border-radius: 18px;
-		background: transparent;
-		color: var(--ink-sub);
+		background: color-mix(in srgb, var(--p) 16%, var(--surface));
+		color: var(--ink);
 		font-family: inherit;
 		font-size: 13px;
 		font-weight: 700;
+		white-space: nowrap;
 		cursor: pointer;
 	}
 
-	.chip[aria-pressed='false'] {
-		opacity: 0.6;
-	}
-
-	.chip[aria-pressed='true'],
 	.chip.me {
-		border-color: var(--ink);
-		background: var(--surface);
-		color: var(--ink);
-		opacity: 1;
-	}
-
-	.chip.me {
+		padding-right: 12px;
 		cursor: default;
 	}
 
-	/* Each person's chip is in their color, the one their classes are in below */
-	.chip:not(.group)[aria-pressed='true'],
-	.chip.me {
-		border-color: var(--p);
-		background: color-mix(in srgb, var(--p) 16%, var(--surface));
+	.chip > :global(.icon) {
+		color: var(--ink-sub);
 	}
 
-	.chip.group {
-		padding-left: 12px;
-		border-style: dashed;
-		border-color: var(--line-bold);
-		color: var(--ink);
-		opacity: 1;
+	.pick {
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		border-radius: 50%;
+		background: var(--ink);
+		color: var(--bg);
+		cursor: pointer;
 	}
 
-	.chip.group[aria-pressed='true'] {
-		border-style: solid;
-		border-color: var(--ink);
-	}
-
-	.chip:disabled {
-		opacity: 0.4;
-		cursor: default;
+	.pick > :global(.icon) {
+		stroke-width: 2.2;
 	}
 
 	.hint {
@@ -445,6 +441,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 2px;
+	}
+
+	.more {
+		font-size: 10px;
+		font-weight: 700;
+		line-height: 16px;
 	}
 
 	.free-card {

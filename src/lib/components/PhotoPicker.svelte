@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Frames a photo for the round icon: drag to move it, the slider to zoom. The picture
-	// always fills the circle. render() gives the framed square as a small JPEG.
+	// Frames a photo for an icon (round, or a group's rounded square): drag to move it, the
+	// slider to zoom. The picture always fills the frame. render() gives the framed square as a small JPEG.
 	import { PHOTO_MAX_BYTES, PHOTO_SIZE } from '$lib/icons';
 
-	let { src }: { src: string } = $props();
+	let { src, group = false }: { src: string; group?: boolean } = $props();
 
 	const VIEW = 240;
 	let image = $state<HTMLImageElement>();
@@ -76,6 +76,7 @@
 <div class="picker">
 	<div
 		class="frame"
+		class:group
 		style:--view="{VIEW}px"
 		role="img"
 		aria-label="写真の見える範囲。ドラッグで動かせます"
@@ -127,6 +128,10 @@
 		background: var(--slot);
 		touch-action: none;
 		cursor: grab;
+	}
+
+	.frame.group {
+		border-radius: 28%;
 	}
 
 	.frame:active {

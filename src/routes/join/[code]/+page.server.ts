@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { rememberNext, requireUser } from '$lib/server/auth/next';
+import type { UserIcon } from '$lib/server/db/schema';
 import { readCode } from '$lib/server/friends';
 import {
 	cancelRequest,
@@ -20,6 +21,7 @@ import {
 import { INVITE_CLOSED, readShareChoice } from '$lib/sharing';
 import { notifyLater } from '$lib/server/notify';
 import { groupCard } from '$lib/share-card';
+import { groupIcon, iconOf } from '$lib/icons';
 import type { Actions, PageServerLoad } from './$types';
 
 async function invited(db: App.Locals['db'], code: string) {
@@ -27,6 +29,12 @@ async function invited(db: App.Locals['db'], code: string) {
 	const group = valid ? await findGroupByInvite(db, valid) : undefined;
 	if (!group) error(404, 'この招待リンクは使えません。作り直されたか、間違っているかもしれません');
 	return group;
+}
+
+// The group's color and letters. Whether it has a photo stays out: that is for the members.
+function lettersOf(group: { id: string; name: string; icon: UserIcon | null }) {
+	const { hex, text } = iconOf(groupIcon(group));
+	return { hex, text };
 }
 
 // A group invite: what the group is, and whether to show one's timetable to it. A group that
@@ -37,8 +45,8 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies }) => 
 	if (!locals.user) {
 		const group = await invited(locals.db, params.code);
 		const closed = inviteClosed(group);
-		if (closed) return { guest: true as const, name: null, closed };
-		return { guest: true as const, name: group.name, closed, card: groupCard(group.name) };
+		if (closed) return { guest: true as const, name: null, icon: null, closed };
+		return { guest: true as const, name: group.name, icon: lettersOf(group), closed, card: groupCard(group.name) };
 	}
 	const me = requireUser(locals, url);
 	if (!me.setupAt) {
@@ -52,7 +60,7 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies }) => 
 		isBanned(locals.db, group.id, me.id),
 		requestOf(locals.db, group.id, me.id)
 	]);
-	return { guest: false as const, card: groupCard(group.name), name: group.name, members, approval: group.approval, banned, requested: !!request, closed: inviteClosed(group) };
+	return { guest: false as const, card: groupCard(group.name), name: group.name, icon: lettersOf(group), members, approval: group.approval, banned, requested: !!request, closed: inviteClosed(group) };
 };
 
 export const actions: Actions = {

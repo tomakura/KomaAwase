@@ -89,6 +89,7 @@ erDiagram
   FRIEND_GROUPS ||--o{ GROUP_REQUESTS : receives
   USERS ||--o{ GROUP_BANS : "kept out of"
   FRIEND_GROUPS ||--o{ GROUP_BANS : has
+  FRIEND_GROUPS ||--o| GROUP_PHOTOS : has
   USERS ||--o{ SESSIONS : "signed in on"
 ```
 
@@ -101,7 +102,8 @@ erDiagram
 | `VERIFY_TOKENS` | id, user_id, university_id, email, expires_at | 在籍確認のメールのリンク。`id` はトークンの SHA-256。1日で切れ、1回だけ使える。1人3件まで。同じアドレスには、だれが申し込んでも60秒あけないと作らない。リンクを使えるのは、申し込んだアカウントでログインしているときだけ |
 | `FRIENDSHIPS` | requester_id, addressee_id, pair, status | `pair` は2人の id を並べたもので一意（どちらから申請しても1行）。`status` は `pending` か `accepted`。承認されるまで時間割は見えない |
 | `BLOCKS` | blocker_id, blocked_id | 友だち・グループより優先。ブロックすると友だちの行も消す |
-| `FRIEND_GROUPS` | name, owner_id, invite_code, approval | サークル・ゼミなど（`GROUPS` は SQLite のキーワードと重なるので避けた）。`owner_id` の人が名前の変更などをできる。抜けると、いちばん前からいるメンバーに引き継ぐ。`approval` が真だと、招待リンクを開いた人は参加できず、申請になる |
+| `FRIEND_GROUPS` | name, owner_id, invite_code, approval, icon | サークル・ゼミなど（`GROUPS` は SQLite のキーワードと重なるので避けた）。`owner_id` の人が名前の変更などをできる。抜けると、いちばん前からいるメンバーに引き継ぐ。`approval` が真だと、招待リンクを開いた人は参加できず、申請になる。`icon` は `USERS` と同じ形（null なら名前の1文字目と、id から決めた色） |
+| `GROUP_PHOTOS` | group_id, jpeg, updated_at | グループのアイコンの写真。`USER_PHOTOS` と同じ持ち方。グループを消すと消える |
 | `GROUP_MEMBERS` | group_id, user_id, share_timetable | `share_timetable` はそのグループに時間割を見せるか（初期値は見せる） |
 | `GROUP_REQUESTS` | group_id, user_id, share_timetable | 承認制のグループへの参加の申請。主キーは (group_id, user_id)。申請のときに選んだ `share_timetable` を持っておき、承認されたら `GROUP_MEMBERS` にそのまま入れる。承認・断る・本人の取り消しで消える |
 | `GROUP_BANS` | group_id, user_id | 作った人が「退出させた」人。主キーは (group_id, user_id)。ここにいる人は招待リンクから参加も申請もできない。作った人が「参加できるようにする」で消す。退出させると、メンバーの行と申請も消える |
