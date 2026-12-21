@@ -4,9 +4,9 @@ export const PAGE_CACHE_PREFIX = 'pages-';
 
 // Never kept, by the service worker or by the copies kept for going back (src/lib/page-data.ts):
 // sign-in, anything that changes data, files, the Worker's own routes, the admin pages (other
-// people's reports and feedback), and the pages that show an email address or the devices
+// people's reports and feedback), and the pages that show an email address, the devices or the widgets
 const NEVER_KEPT =
-	/^\/(login|logout|auth|api|internal|verify|admin|contact|feedback|import\/upload|more\/(data|delete|verify|sessions|passkeys)|courses\/[^/]+\/files)(\/|$)/;
+	/^\/(login|logout|auth|api|internal|verify|admin|contact|feedback|import\/upload|more\/(data|delete|verify|sessions|passkeys|widget)|courses\/[^/]+\/files)(\/|$)/;
 
 export const neverKept = (pathname: string) => NEVER_KEPT.test(pathname);
 

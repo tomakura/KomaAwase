@@ -1,6 +1,7 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { and, count, eq } from 'drizzle-orm';
 import { courseAbsences, courseNotes } from '$lib/server/db/schema';
+import { requireUser } from '$lib/server/auth/next';
 import { findOwnedCourse, keepBeforeChanges, loadCourse, markSharedSeen } from '$lib/server/courses';
 import { USER_QUOTA_BYTES, deleteFile, filesEnabled, listFiles, usedBytes } from '$lib/server/files';
 import { reportCancellation, reportedDates, sharedCancellations } from '$lib/server/cancellations';
@@ -18,23 +19,24 @@ const ABSENCES_MAX = 200;
 const ABSENCE_PERIODS_MAX = 10;
 
 export const load: PageServerLoad = async ({ locals, params, url, platform }) => {
-	if (!locals.user) redirect(303, '/login');
+	// Opened from a widget or a notification while signed out: back here after signing in
+	const user = requireUser(locals, url);
 	const [loaded, files, used, courseEvents] = await Promise.all([
-		loadCourse(locals.db, locals.user.id, params.id),
+		loadCourse(locals.db, user.id, params.id),
 		listFiles(locals.db, params.id),
-		usedBytes(locals.db, locals.user.id),
+		usedBytes(locals.db, user.id),
 		listCourseEvents(locals.db, params.id)
 	]);
 	if (!loaded) error(404, '授業が見つかりません');
 	// The みんなの授業データ page is for people with an enrollment check
-	const shareable = loaded.shared ? (await sharedAccess(locals.db, locals.user.id, loaded.timetable.universityId)) === 'ok' : false;
+	const shareable = loaded.shared ? (await sharedAccess(locals.db, user.id, loaded.timetable.universityId)) === 'ok' : false;
 	const today = tokyoTime(Date.now()).date;
 	// What others syncing this class have marked as cancelled, apart from days already marked here
 	const synced = loaded.course.syncMode === 'synced' ? loaded.shared : null;
 	const [votes, reported] = synced
 		? await Promise.all([
-				sharedCancellations(locals.db, locals.user.id, [synced.id], today),
-				reportedDates(locals.db, locals.user.id, synced.id)
+				sharedCancellations(locals.db, user.id, [synced.id], today),
+				reportedDates(locals.db, user.id, synced.id)
 			])
 		: [[], []];
 	const own = new Set(loaded.notes.filter((n) => n.kind === 'cancel').map((n) => n.date));

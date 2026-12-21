@@ -16,7 +16,7 @@ import { getUniversity } from './universities';
 
 export type Owner = { id: string; universityId: string | null };
 
-function findTimetable(db: Db, userId: string, year: number) {
+export function findTimetable(db: Db, userId: string, year: number) {
 	return db
 		.select({ id: timetables.id, year: timetables.year, universityId: timetables.universityId })
 		.from(timetables)

@@ -8,6 +8,11 @@ export type Release = { pr: number; date: string; items: string[] };
 
 export const RELEASES: Release[] = [
 	{
+		pr: 89,
+		date: '2026-12-22',
+		items: ['ホーム画面のウィジェットとの連携を追加', 'ログイン前に開いた授業のページへ、ログイン後に戻る形に変更']
+	},
+	{
 		pr: 87,
 		date: '2026-12-01',
 		items: ['振替の授業が、同じ日の同じ時限に2つ表示される不具合を修正', '時間割の授業名を3行まで表示する形に変更']
