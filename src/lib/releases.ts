@@ -8,7 +8,7 @@ export type Release = { pr: number; date: string; items: string[] };
 
 export const RELEASES: Release[] = [
 	{
-		pr: 89,
+		pr: 90,
 		date: '2026-12-22',
 		items: ['ホーム画面のウィジェットとの連携を追加', 'ログイン前に開いた授業のページへ、ログイン後に戻る形に変更']
 	},
