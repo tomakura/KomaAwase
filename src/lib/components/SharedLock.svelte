@@ -9,7 +9,7 @@
 		access: 'need-verify' | 'unsupported' | 'no-university';
 		// The feature, as the sentence's subject: 「授業の検索」
 		what: string;
-		// Where the feedback form for asking a university to be added comes back to
+		// Where the application and feedback forms come back to
 		from: string;
 	} = $props();
 </script>
@@ -21,7 +21,8 @@
 		<a class="btn btn-primary" href="/more/university">大学を選ぶ</a>
 	{:else if access === 'unsupported'}
 		<b>{what}は、在籍確認をすると使えます</b>
-		<span>この大学は、まだ在籍確認に対応していません。対応してほしいときは、要望として送ってください。</span>
+		<span>この大学は、まだ在籍確認に対応していません。対応してほしいときは、申請を送ってください。</span>
+		<a class="btn btn-primary" href="/more/university/request?from={encodeURIComponent(from)}">この大学の対応を申請</a>
 		<a class="btn" href="/feedback?from={encodeURIComponent(from)}">要望を送る</a>
 	{:else}
 		<b>{what}は、在籍確認をすると使えます</b>

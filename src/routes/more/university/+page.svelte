@@ -33,15 +33,33 @@
 			</label>
 		{/if}
 
-		<p class="ui-note">
-			「授業を探す」には、同じ大学の人が登録した授業が出ます。大学を変えても、みんなと同期している授業はそのまま残ります。
-		</p>
+		{#if data.universityName && !data.supported}
+			<p class="ui-note">
+				{data.universityName}はまだ在籍確認に対応していないため、授業のデータの共有とスクリーンショットからの読み込みは使えません。大学を変えても、時間割と授業はそのまま残ります。
+			</p>
+		{:else}
+			<p class="ui-note">
+				「授業を探す」には、同じ大学の人が登録した授業が出ます。大学を変えても、みんなと同期している授業はそのまま残ります。
+			</p>
+		{/if}
 		{#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
 		<button class="btn btn-primary" type="submit">保存する</button>
 	</form>
+
+	{#if data.universityName && !data.supported}
+		<div class="request">
+			<a class="btn" href="/more/university/request">この大学の対応を申請</a>
+		</div>
+	{/if}
 </div>
 
 <style>
+	.request {
+		display: flex;
+		flex-direction: column;
+		padding: 14px 16px 0;
+	}
+
 	form {
 		display: flex;
 		flex-direction: column;

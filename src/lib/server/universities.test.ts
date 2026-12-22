@@ -1,6 +1,6 @@
 // The admin fixing or deleting a university someone typed in
 import { describe, expect, it } from 'vitest';
-import { deleteUniversity, renameUniversity } from './universities';
+import { deleteUniversity, parseDomain, renameUniversity, sendUniversityRequest, setUniversityDomains, verifiableNames } from './universities';
 import { testDatabase } from '../../test/db';
 
 function world() {
@@ -63,5 +63,66 @@ describe('renameUniversity', () => {
 		expect(await renameUniversity(t.db, 'bad', 'ふつう大学')).toBe('同じ名前の大学がすでにあります');
 		expect(await renameUniversity(t.db, 'bad', '  ')).toBe('名前を入力してください');
 		expect(t.rows(`SELECT name FROM universities WHERE id = 'bad'`)[0].name).toBe('へんな大学');
+	});
+});
+
+describe('parseDomain', () => {
+	it('takes a domain as typed, with or without the @', () => {
+		expect(parseDomain('@Mail.Example.ac.jp ')).toBe('mail.example.ac.jp');
+		expect(parseDomain('ｅｘａｍｐｌｅ．ａｃ．ｊｐ')).toBe('example.ac.jp');
+		expect(parseDomain('example')).toBeNull();
+		expect(parseDomain('a@example.ac.jp')).toBeNull();
+		expect(parseDomain('-bad.ac.jp')).toBeNull();
+		expect(parseDomain('example..ac.jp')).toBeNull();
+	});
+});
+
+describe('setUniversityDomains', () => {
+	it('opens 在籍確認 for a user-made university, and never takes free mail', async () => {
+		const t = world();
+		expect(await setUniversityDomains(t.db, 'ok', '@example.ac.jp\nmail.example.ac.jp, example.ac.jp')).toBeNull();
+		expect(JSON.parse(t.rows(`SELECT email_domains FROM universities WHERE id = 'ok'`)[0].email_domains as string)).toEqual([
+			'example.ac.jp',
+			'mail.example.ac.jp'
+		]);
+		expect(await verifiableNames(t.db)).toContain('ふつう大学');
+		expect(await setUniversityDomains(t.db, 'ok', 'gmail.com')).toMatch(/大学のドメインではありません/);
+		expect(await setUniversityDomains(t.db, 'ok', 'biglobe.ne.jp')).toMatch(/大学のドメインではありません/);
+		expect(await setUniversityDomains(t.db, 'ok', 'not a domain')).toMatch(/ドメインではありません/);
+		// Unchanged by a refused save; emptied by an empty one
+		expect(await verifiableNames(t.db)).toContain('ふつう大学');
+		expect(await setUniversityDomains(t.db, 'ok', '')).toBeNull();
+		expect(await verifiableNames(t.db)).not.toContain('ふつう大学');
+	});
+
+	it('leaves a preset university alone', async () => {
+		const t = world();
+		await setUniversityDomains(t.db, 'pre', 'example.ac.jp');
+		expect(t.rows(`SELECT email_domains FROM universities WHERE id = 'pre'`)[0].email_domains).toBe('[]');
+	});
+});
+
+describe('sendUniversityRequest', () => {
+	it('sends one 要望 per person and university, with the domain', async () => {
+		const t = world();
+		const uni = { name: 'ふつう大学' };
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: '@example.ac.jp', note: 'おねがいします' })).toBeNull();
+		expect(t.rows(`SELECT kind, body FROM feedback WHERE user_id = 'u2'`)).toEqual([
+			{ kind: 'request', body: '【大学の対応申請】ふつう大学\nメールのドメイン：example.ac.jp\n\nおねがいします' }
+		]);
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'example.ac.jp', note: '' })).toMatchObject({ status: 409 });
+		// Another university is another application
+		expect(await sendUniversityRequest(t.db, 'u2', { name: 'へんな大学' }, { domain: 'hen.ac.jp', note: '' })).toBeNull();
+		expect(t.rows(`SELECT count(*) AS n FROM feedback`)[0].n).toBe(2);
+	});
+
+	it('refuses what is not a university address, and past the daily limit', async () => {
+		const t = world();
+		const uni = { name: 'ふつう大学' };
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'gmail.com', note: '' })).toMatchObject({ status: 400 });
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: '@biglobe.ne.jp', note: '' })).toMatchObject({ status: 400 });
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'だいがく', note: '' })).toMatchObject({ status: 400 });
+		for (let i = 0; i < 10; i++) t.run(`INSERT INTO feedback (id, user_id, kind, body) VALUES ('f${i}', 'u2', 'bug', 'x')`);
+		expect(await sendUniversityRequest(t.db, 'u2', uni, { domain: 'example.ac.jp', note: '' })).toMatchObject({ status: 429 });
 	});
 });
