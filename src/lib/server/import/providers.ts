@@ -1,5 +1,5 @@
 // The two AIs that read screenshots. Neither trains on what it is sent: Groq with zero data
-// retention turned on in its console, Workers AI by Cloudflare's terms (docs/architecture.md).
+// retention turned on in its console, Workers AI by Cloudflare's terms (docs/spec/import.md).
 import { IMPORT_PROMPT, IMPORT_SCHEMA, IMPORT_TILE_PROMPT, IMPORT_TILE_SCHEMA } from '$lib/import';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';

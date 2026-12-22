@@ -1,4 +1,4 @@
-// Tables follow docs/data-model.md. Friends and groups come with their features.
+// Tables are described in the specs under docs/spec/. Friends and groups come with their features.
 import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 

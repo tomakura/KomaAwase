@@ -27,7 +27,7 @@ SNS 向けの30秒の紹介動画（縦 9:16 と横 16:9）のソース。動画
 | 22–26 | 機能を1つ1秒で4つ。最後は書き出した画像がスマホから飛び出す | メモ・資料・課題 ／ 休講もすぐわかる ／ サークルやゼミで ／ 画像で保存・共有 |
 | 26–30 | エンド | コマあわせ ／ 友だちと、時間割を共有しよう。 ／ koma.tomakura.com |
 
-見た目は [docs/design.md](../docs/design.md) と同じ。生成りの地、墨の文字、朱と藍、Zen Maru Gothic・Zen Kaku Gothic New を使い、動きのモチーフは角丸の四角（コマ）にしている。
+見た目は [docs/spec/design.md](../docs/spec/design.md) と同じ。生成りの地、墨の文字、朱と藍、Zen Maru Gothic・Zen Kaku Gothic New を使い、動きのモチーフは角丸の四角（コマ）にしている。
 
 ### 曲
 

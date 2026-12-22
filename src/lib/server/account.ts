@@ -5,7 +5,7 @@ import { removeUserFiles } from './files';
 import { leaveGroup } from './groups';
 
 /**
- * Deletes the account as docs/data-model.md describes. Files on the rental server go
+ * Deletes the account as docs/spec/account.md describes. Files on the rental server go
  * first, some at a time ('more' asks the caller to come back for the rest), so a failure
  * there never leaves files nobody can reach. Groups pass to another member. Deleting the
  * user row takes everything personal with it; shared course edits, reports and feedback
