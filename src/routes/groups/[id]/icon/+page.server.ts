@@ -24,7 +24,7 @@ export const actions: Actions = {
 		const group = await managed(event);
 		const icon = readIcon(await event.request.formData());
 		if ('message' in icon) return fail(400, { message: icon.message });
-		await saveGroupIcon(event.locals.db, group, icon);
+		await saveGroupIcon(event.locals.db, group.id, icon);
 		redirect(303, `/groups/${group.id}`);
 	},
 	removePhoto: async (event) => {

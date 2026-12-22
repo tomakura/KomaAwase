@@ -25,7 +25,7 @@ export const actions: Actions = {
 						: `グループは1日${GROUPS_A_DAY}個まで作れます。明日またやり直してください`
 			});
 		}
-		if (icon) await saveGroupIcon(locals.db, { id: made.id, icon: null }, icon);
+		if (icon) await saveGroupIcon(locals.db, made.id, icon);
 		redirect(303, `/groups/${made.id}`);
 	}
 };

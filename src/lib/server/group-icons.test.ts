@@ -31,12 +31,12 @@ describe("a group's icon", () => {
 
 	it('keeps the photo when the letters change, and the letters when the photo goes', async () => {
 		const t = world();
-		await saveGroupIcon(t.db, { id: 'g1', icon: null }, { text: '写', color: 'ai', photo: JPEG });
+		await saveGroupIcon(t.db, 'g1', { text: '写', color: 'ai', photo: JPEG });
 		const set = await t.icon();
 		expect(set).toMatchObject({ text: '写', color: 'ai' });
 		expect(set!.photo).toBeGreaterThan(0);
 
-		await saveGroupIcon(t.db, { id: 'g1', icon: set }, { text: '部', color: 'shu', photo: null });
+		await saveGroupIcon(t.db, 'g1', { text: '部', color: 'shu', photo: null });
 		expect(await t.icon()).toEqual({ text: '部', color: 'shu', photo: set!.photo });
 		expect((await listMyGroups(t.db, 'member'))[0].icon?.text).toBe('部');
 		expect((await groupsWithSharers(t.db, 'member'))[0].icon?.text).toBe('部');
@@ -44,11 +44,21 @@ describe("a group's icon", () => {
 		await removeGroupPhoto(t.db, 'g1');
 		expect(await t.icon()).toEqual({ text: '部', color: 'shu' });
 		expect(await t.photos()).toBe(0);
+
+		// Letters saved from a page opened before that don't bring the photo back
+		await saveGroupIcon(t.db, 'g1', { text: '写', color: 'ai', photo: null });
+		expect(await t.icon()).toEqual({ text: '写', color: 'ai' });
+	});
+
+	it('starts from no icon at all', async () => {
+		const t = world();
+		await saveGroupIcon(t.db, 'g1', { text: '写', color: 'ai', photo: null });
+		expect(await t.icon()).toEqual({ text: '写', color: 'ai' });
 	});
 
 	it('goes with the group', async () => {
 		const t = world();
-		await saveGroupIcon(t.db, { id: 'g1', icon: null }, { text: '写', color: 'ai', photo: JPEG });
+		await saveGroupIcon(t.db, 'g1', { text: '写', color: 'ai', photo: JPEG });
 		await deleteGroup(t.db, 'g1');
 		expect(await t.photos()).toBe(0);
 	});

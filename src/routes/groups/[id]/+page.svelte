@@ -39,7 +39,7 @@
 	let approvalForm = $state<HTMLFormElement>();
 
 	// Whether there is a timetable to lay over
-	const overlayable = $derived(data.members.some((m) => m.visible));
+	const overlayable = $derived(data.members.some((m) => m.visible && m.share !== 'none'));
 
 	// What the owner may do to a member, and what an admin may (only to members who aren't admins)
 	const canAct = (m: (typeof data.members)[number]) =>
