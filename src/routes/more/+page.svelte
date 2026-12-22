@@ -137,6 +137,7 @@
 					/>
 				</form>
 				{@render link('/install', 'ホーム画面に追加')}
+				{@render link('/more/widget', 'ウィジェットとの連携')}
 			</div>
 		</section>
 

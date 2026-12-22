@@ -91,6 +91,7 @@ erDiagram
   FRIEND_GROUPS ||--o{ GROUP_BANS : has
   FRIEND_GROUPS ||--o| GROUP_PHOTOS : has
   USERS ||--o{ SESSIONS : "signed in on"
+  USERS ||--o{ WIDGET_LINKS : "shown on"
 ```
 
 | テーブル | 主な列 | メモ |
@@ -115,6 +116,7 @@ erDiagram
 | テーブル | 主な列 | メモ |
 |---|---|---|
 | `SESSIONS` | id, user_id, expires_at, created_at, last_used_at, user_agent, authed_at | ログインしている端末ごとに1行。`id` は Cookie の値の SHA-256。有効は30日で、残りが15日を切ると延ばす。`last_used_at` は最後に使った時刻（更新は1時間に1回まで）、`user_agent` は「iPhone・Safari」のような端末の名前を出すために持つ（400文字まで）。`authed_at` はその端末で最後にログインした時刻で、退会と運営の画面が「もう一度ログイン」を求めるか決めるのに使う。この列を持つ前のログインは null で、「不明な端末」と出す |
+| `WIDGET_LINKS` | id, user_id, code, expires_at, linked_at, last_used_at | ホーム画面のウィジェットとの連携。`id` はウィジェットが持つトークンの SHA-256。`code` は連携のときに入れる8桁の数字で、15分（`expires_at`）で切れる。入れた人が `user_id` に入り、`code` と `expires_at` は null になる。90日使われないと毎日の掃除で消える |
 | `PUSH_SUBSCRIPTIONS` | user_id, endpoint, p256dh, auth, session_id, last_ok_at, last_failed_at | 通知を受け取る端末。`session_id` は通知をオンにしたときのログイン（外部キーにはしていない。前からある行は null）。そのログインが終わる（ログアウト、「ログイン中の端末」から外す）と、この行も消える。`last_ok_at`・`last_failed_at` は最後に届けた時刻と届けられなかった時刻で、「通知 → 届かないときは」に出す |
 | `UNDO_ITEMS` | user_id, kind, row, expires_at | 消したメモ・課題（`note`）と予定（`event`）を、「元に戻す」のために10分だけ行ごと持っておく。古いものは毎日の Cron で消す |
 | `RATE_COUNTS` | key, n, expires_at | アプリ全体で数える回数。今はメールの送信数だけ（キーは `mail:h:<時間>` と `mail:d:<日本時間の日>`）。`expires_at` を過ぎた行は毎日の Cron で消す |
@@ -137,7 +139,7 @@ erDiagram
 
 | データ | 扱い |
 |---|---|
-| アカウント、パスキー、在籍確認、ログインの記録（`SESSIONS`）、通知の宛先 | 消す |
+| アカウント、パスキー、在籍確認、ログインの記録（`SESSIONS`）、ウィジェットとの連携、通知の宛先 | 消す |
 | 時間割、授業、メモ・資料・課題・休講・欠席、イベント、シンに置いた資料のファイル | 消す。ファイルは D1 の行より先に、1回に40件ずつ消す（無料プランの外部へのリクエストの上限のため、残りがあると画面がもう一度送る）。消せなかったら退会もしない |
 | 友だち、ブロック、グループの所属、参加の申請、退出させられた記録 | 消す。自分が持ち主のグループは、いちばん前からいるメンバーに引き継ぐ。ほかにいなければ消す |
 | スクショ読み取りの記録 | 消す |

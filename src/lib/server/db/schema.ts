@@ -175,6 +175,23 @@ export const sessions = sqliteTable(
 	(t) => [index('sessions_user_idx').on(t.userId)]
 );
 
+// Home Screen widgets that may read this person's classes of the day, and nothing else
+// (src/lib/server/widget.ts). `id` is the hash of the widget's token. Until someone types its
+// `code` in, a row belongs to nobody and runs out at `expires_at`; both are null after that.
+export const widgetLinks = sqliteTable(
+	'widget_links',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+		code: text('code'),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+		linkedAt: integer('linked_at', { mode: 'timestamp_ms' }),
+		// Updated at most once an hour
+		lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' })
+	},
+	(t) => [uniqueIndex('widget_links_code_idx').on(t.code), index('widget_links_user_idx').on(t.userId)]
+);
+
 // WebAuthn challenges, looked up by an id kept in a short-lived cookie.
 export const authChallenges = sqliteTable('auth_challenges', {
 	id: id(),

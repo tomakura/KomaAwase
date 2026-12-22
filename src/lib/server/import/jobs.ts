@@ -7,6 +7,7 @@ import { authChallenges, emailTokens, importJobs, pushSubscriptions, sessions, v
 import { notify } from '../notify';
 import { imagesOf } from './images';
 import { Busy, OutOfQuota, readSheets, readWithGroq, readWithWorkersAi } from './providers';
+import { staleWidgets } from '../widget';
 
 // The free tiers read about 110 screenshots a day between them: each person gets a few, and
 // everyone together TOTAL_DAILY_LIMIT (import-quota.ts).
@@ -323,7 +324,8 @@ export async function dailySweep(env: Env, db: Db) {
 			),
 		db.delete(emailTokens).where(lt(emailTokens.expiresAt, now)),
 		db.delete(authChallenges).where(lt(authChallenges.expiresAt, now)),
-		db.delete(verifyTokens).where(lt(verifyTokens.expiresAt, now))
+		db.delete(verifyTokens).where(lt(verifyTokens.expiresAt, now)),
+		staleWidgets(db, now)
 	]);
 
 	const due = await db
