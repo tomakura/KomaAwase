@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { and, eq, inArray, or } from 'drizzle-orm';
-import { OVERLAY_COOKIE } from '$lib/overlay';
+import { OVERLAY_COOKIE, OVERLAY_MAX } from '$lib/overlay';
 import { compareJa } from '$lib/sort';
 import { requireUser } from '$lib/server/auth/next';
 import { friendships, timetables } from '$lib/server/db/schema';
@@ -10,8 +10,6 @@ import { groupsWithSharers } from '$lib/server/groups';
 import { thisYear } from '$lib/server/setup';
 import { currentTimetable, loadTimetables } from '$lib/server/timetable';
 import type { PageServerLoad } from './$types';
-
-const SELECTED_MAX = 20;
 
 export const load: PageServerLoad = async ({ locals, url, cookies }) => {
 	const me = requireUser(locals, url);
@@ -34,9 +32,13 @@ export const load: PageServerLoad = async ({ locals, url, cookies }) => {
 	const visible = new Set(levels.keys());
 	const friendIds = new Set(friendRows.map((r) => (r.requesterId === me.id ? r.addresseeId : r.requesterId)));
 
-	// Who to lay over, from ?with= or the last choice (the page keeps it in a cookie)
-	const asked = (url.searchParams.get('with') ?? cookies.get(OVERLAY_COOKIE) ?? '').split(',');
-	const selected = [...new Set(asked)].filter((id) => visible.has(id)).slice(0, SELECTED_MAX);
+	// Who to lay over: a whole group (?group=), ?with=, or the last choice (the page keeps it in
+	// a cookie). A group with too many is left to the page, which opens the list to choose from.
+	const group = groups.find((g) => g.id === url.searchParams.get('group'));
+	const members = group?.memberIds.filter((id) => visible.has(id));
+	const tooMany = !!members && members.length > OVERLAY_MAX;
+	const asked = members ? (tooMany ? [] : members) : (url.searchParams.get('with') ?? cookies.get(OVERLAY_COOKIE) ?? '').split(',');
+	const selected = [...new Set(asked)].filter((id) => visible.has(id)).slice(0, OVERLAY_MAX);
 
 	const [people, loaded] = await Promise.all([
 		loadPeople(locals.db, [...visible].slice(0, 300)),
@@ -64,6 +66,8 @@ export const load: PageServerLoad = async ({ locals, url, cookies }) => {
 			.sort((a, b) => Number(b.friend) - Number(a.friend) || compareJa(a.nickname ?? '', b.nickname ?? '')),
 		groups: groups.map((g) => ({ ...g, memberIds: g.memberIds.filter((id) => visible.has(id)) })),
 		selected,
+		// The group asked for that is over the limit
+		chooseFrom: tooMany ? group!.id : null,
 		// null: no timetable for this year yet
 		timetables: Object.fromEntries(
 			selected.map((id) => {

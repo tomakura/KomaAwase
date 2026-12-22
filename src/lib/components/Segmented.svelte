@@ -5,12 +5,15 @@
 		value = $bindable(),
 		label,
 		name,
+		badges,
 		onchange
 	}: {
 		options: readonly { id: T; label: string }[];
 		value: T | null;
 		label: string;
 		name?: string;
+		/** Things waiting for an answer under an option, as a number beside its label */
+		badges?: Partial<Record<T, number>>;
 		onchange?: (value: T) => void;
 	} = $props();
 </script>
@@ -23,7 +26,7 @@
 			onclick={() => {
 				value = option.id;
 				onchange?.(option.id);
-			}}>{option.label}</button
+			}}>{option.label}{#if badges?.[option.id]}<span class="badge" aria-label="申請{badges[option.id]}件">{badges[option.id]}</span>{/if}</button
 		>
 	{/each}
 </div>
@@ -50,6 +53,22 @@
 		font-family: inherit;
 		font-size: 13px;
 		cursor: pointer;
+	}
+
+	.badge {
+		display: inline-block;
+		min-width: 18px;
+		height: 18px;
+		box-sizing: border-box;
+		margin-left: 6px;
+		padding: 0 5px;
+		border-radius: 9px;
+		background: var(--accent-text);
+		color: var(--bg);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 18px;
+		text-align: center;
 	}
 
 	button[aria-pressed='true'] {

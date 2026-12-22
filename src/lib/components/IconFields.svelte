@@ -3,19 +3,21 @@
 	import { ICON_COLORS, ICON_TEXT_MAX } from '$lib/icons';
 	import PhotoPicker from './PhotoPicker.svelte';
 
-	// The photo, letters and color of an icon, for the icon page and はじめに. It sits inside
+	// The photo, letters and color of an icon, for the icon page, はじめに and a group's icon. It sits inside
 	// the form that saves them; `prepare` adds the framed photo to what is sent.
 	let {
 		text = $bindable(),
 		color = $bindable(),
 		hasPhoto = false,
-		removeFormId
+		removeFormId,
+		group = false
 	}: {
 		text: string;
 		color: string;
 		hasPhoto?: boolean;
 		// A form (outside this one, so forms aren't nested) that removes the saved photo
 		removeFormId?: string;
+		group?: boolean;
 	} = $props();
 
 	let photoSrc = $state<string | null>(null);
@@ -57,7 +59,7 @@
 	<h2>写真</h2>
 	<input class="file" type="file" accept="image/*" bind:this={photoInput} onchange={(e) => pickPhoto(e.currentTarget.files)} />
 	{#if photoSrc}
-		<PhotoPicker src={photoSrc} bind:this={picker} />
+		<PhotoPicker src={photoSrc} {group} bind:this={picker} />
 		{#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
 		<div class="row">
 			<button class="btn" type="button" onclick={cancelPhoto}>やめる</button>
@@ -71,7 +73,11 @@
 				<button class="btn" type="submit" form={removeFormId}>写真をやめる</button>
 			{/if}
 		</div>
-		<p class="ui-note">写真は友だちとグループのメンバーに表示されます。</p>
+		<p class="ui-note">
+			{group
+				? '写真はグループのメンバーに表示されます。招待リンクを開いた人には、文字と色が表示されます。'
+				: '写真は友だちとグループのメンバーに表示されます。'}
+		</p>
 	{/if}
 </section>
 

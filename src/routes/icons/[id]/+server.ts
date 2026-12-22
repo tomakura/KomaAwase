@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { userPhotos } from '$lib/server/db/schema';
 import { canSeePhoto } from '$lib/server/friends';
+import { photoResponse } from '$lib/server/photos';
 import type { RequestHandler } from './$types';
 
 // An icon photo, for the people who may see it (canSeePhoto); anyone else gets a 404 and the
@@ -17,13 +18,5 @@ export const GET: RequestHandler = async ({ locals, params, request }) => {
 		.where(eq(userPhotos.userId, params.id))
 		.get();
 	if (!row) error(404, 'Not found');
-	const headers = {
-		'cache-control': 'private, no-cache',
-		etag: `"${row.updatedAt.getTime()}"`,
-		vary: 'cookie',
-		'x-content-type-options': 'nosniff'
-	};
-	if (request.headers.get('if-none-match') === headers.etag) return new Response(null, { status: 304, headers });
-	const bytes = Uint8Array.from(atob(row.jpeg), (c) => c.charCodeAt(0));
-	return new Response(bytes, { headers: { ...headers, 'content-type': 'image/jpeg' } });
+	return photoResponse(request, row);
 };

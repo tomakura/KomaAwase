@@ -7,6 +7,9 @@ import { toMinutes } from './time';
 // The people last laid over, remembered for the next visit
 export const OVERLAY_COOKIE = 'overlay_with';
 
+// At most this many people besides the viewer
+export const OVERLAY_MAX = 20;
+
 export type OverlayPeriod = { number: number; start: string; end: string };
 export type OverlaySlot = { weekday: number; period: number; span: number; room: string | null; week?: WeekPattern };
 export type OverlayCourse = { title: string; sharedCourseId: string | null; slots: OverlaySlot[] };
@@ -23,6 +26,12 @@ export type OverlayGroup = {
 	// `week`: odd or even weeks only; shown as a class every week, the overlay being a usual week
 	people: { id: string; room: string | null; time: string; week?: WeekPattern }[];
 };
+
+// The icons on a class: all of up to 4 people, or the first 3 and how many more, so a class many
+// take doesn't make the whole row tall
+export function facesOf<T>(people: T[]): { shown: T[]; more: number } {
+	return people.length < 5 ? { shown: people, more: 0 } : { shown: people.slice(0, 3), more: people.length - 3 };
+}
 
 export const cellKey = (weekday: number, period: number) => `${weekday}-${period}`;
 

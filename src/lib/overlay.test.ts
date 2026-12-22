@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellKey, classFill, lookingAt, normalizeTitle, overlay, termOn, type OverlayPerson } from './overlay';
+import { cellKey, classFill, facesOf, lookingAt, normalizeTitle, overlay, termOn, type OverlayPerson } from './overlay';
 
 const dhw = [
 	{ number: 1, start: '08:40', end: '10:10' },
@@ -18,6 +18,13 @@ const person = (id: string, courses: OverlayPerson['courses'], periods = dhw, un
 	courses
 });
 const at = (weekday: number, period: number, span = 1, room: string | null = null) => ({ weekday, period, span, room });
+
+describe('the icons on a class', () => {
+	it('shows everyone up to 4, then 3 and how many more', () => {
+		expect(facesOf([1, 2, 3, 4])).toEqual({ shown: [1, 2, 3, 4], more: 0 });
+		expect(facesOf([1, 2, 3, 4, 5])).toEqual({ shown: [1, 2, 3], more: 2 });
+	});
+});
 
 describe('overlay', () => {
 	it('says which classes meet only in odd or even weeks', () => {

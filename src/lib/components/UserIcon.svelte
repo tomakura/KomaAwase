@@ -12,6 +12,7 @@
 {#if icon.photo && failed !== icon.photo}
 	<img
 		class="user-icon"
+		class:group={user.group}
 		style:--size="{size}px"
 		style:background={icon.hex}
 		src={icon.photo}
@@ -23,6 +24,7 @@
 {:else}
 	<span
 		class="user-icon"
+		class:group={user.group}
 		style:--size="{size}px"
 		style:background={icon.hex}
 		style:font-size="{Math.round(size * (splitGraphemes(text).length > 1 ? 0.4 : 0.5))}px"
@@ -44,6 +46,10 @@
 		font-weight: 700;
 		line-height: 1;
 		white-space: nowrap;
+	}
+
+	.group {
+		border-radius: 28%;
 	}
 
 	img.user-icon {
