@@ -33,6 +33,27 @@
 	</section>
 
 	<section class="ui-section">
+		<h2 class="ui-section-title">在籍確認のドメイン</h2>
+		<form method="POST" action="?/domains" use:enhance={() => async ({ update }) => update({ reset: false })}>
+			<textarea
+				name="domains"
+				rows="2"
+				aria-label="メールのドメイン"
+				autocapitalize="off"
+				spellcheck="false"
+				placeholder="mail.example.ac.jp"
+				value={u.emailDomains.join('\n')}
+			></textarea>
+			{#if form?.domainsMessage}<p class="error" role="alert">{form.domainsMessage}</p>{/if}
+			{#if form?.domainsSaved}<p class="ui-note" role="status">保存しました。</p>{/if}
+			<button class="btn btn-primary" type="submit">保存する</button>
+		</form>
+		<p class="ui-note">
+			入れると、このドメインのアドレスで在籍確認ができるようになり、確認した人は「みんなの授業データ」とスクリーンショットからの読み込みを使えます。サブドメインも通ります。複数は改行で区切ります。大学の公式サイトなどで、その大学のドメインかを確かめてから入れてください。空にすると、新しい確認はできなくなります。
+		</p>
+	</section>
+
+	<section class="ui-section">
 		<h2 class="ui-section-title">消す</h2>
 		<p class="ui-note">
 			{u.users}人が使っています。消すと、その人の大学は「未設定」に戻ります。時間割と授業は残ります。この大学の「みんなの登録」は消え、同期していた授業はその人だけの授業になります。
@@ -54,7 +75,8 @@
 		gap: 10px;
 	}
 
-	input {
+	input,
+	textarea {
 		box-sizing: border-box;
 		width: 100%;
 		padding: 10px 12px;

@@ -2,6 +2,8 @@
 	import { enhance } from '$app/forms';
 	import { ask } from '$lib/confirm.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
+	import UserIcon from '$lib/components/UserIcon.svelte';
+	import { groupIcon } from '$lib/icons';
 	import { tokyoTime } from '$lib/time';
 
 	let { data, form } = $props();
@@ -37,6 +39,9 @@
 						<a class="target" href="/admin/users/{r.targetId}">{r.target}</a>
 					{:else if r.targetType === 'shared_course'}
 						<a class="target" href="/shared/{r.targetId}?back=/admin/reports">{r.target}</a>
+					{:else if r.targetType === 'group'}
+						<UserIcon user={groupIcon({ id: r.targetId, name: r.target, icon: r.icon })} size={44} />
+						<b>{r.target}</b>
 					{:else}
 						<b>{r.target}</b>
 					{/if}
@@ -74,6 +79,18 @@
 					<span class="from">{r.reporter ?? '（退会した人）'}{#if r.reporterEmail}（{r.reporterEmail}）{/if}から</span>
 					<div class="actions">
 						{#if r.targetType === 'group' && r.target !== null}
+							{#if r.icon?.photo}
+								<form
+									method="POST"
+									action="?/groupPhoto"
+									use:enhance={async ({ cancel }) => {
+										if (!(await ask({ message: `グループ「${r.target}」の写真を消します`, ok: '消す', danger: true }))) return cancel();
+									}}
+								>
+									<input type="hidden" name="id" value={r.targetId} />
+									<button class="small" type="submit">写真を消す</button>
+								</form>
+							{/if}
 							<button class="small" type="button" onclick={() => (renaming = renaming === r.targetId ? null : r.targetId)}>名前を変える</button>
 							<form
 								method="POST"

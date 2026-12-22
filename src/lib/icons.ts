@@ -59,18 +59,28 @@ export type IconSource = {
 	id: string;
 	nickname: string | null;
 	icon: { color: string; text: string; photo?: number } | null;
+	// A group's icon: a rounded square, so it isn't taken for a person, and its photo is elsewhere
+	group?: boolean;
 };
+
+/** A group as something with an icon, for UserIcon and iconOf */
+export const groupIcon = (g: { id: string; name: string; icon: IconSource['icon'] }): IconSource => ({
+	id: g.id,
+	nickname: g.name,
+	icon: g.icon,
+	group: true
+});
 
 /** The icon's color and text, and the photo's address when there is one (the text stays for when it can't load). */
 export function iconOf(user: IconSource) {
 	const color = user.icon && isIconColor(user.icon.color) ? ICON_COLORS.find((c) => c.id === user.icon!.color)! : colorFor(user.id);
 	const text = user.icon?.text || splitGraphemes(user.nickname?.trim() || '?')[0];
-	const photo = user.icon?.photo ? photoUrl(user.id, user.icon.photo) : null;
+	const photo = user.icon?.photo ? photoUrl(user.id, user.icon.photo, user.group) : null;
 	return { color: color.id, hex: color.hex, text, photo };
 }
 
 // Versioned, so the browser keeps it until the photo changes
-export const photoUrl = (userId: string, version: number) => `/icons/${userId}?v=${version}`;
+export const photoUrl = (id: string, version: number, group = false) => `/icons/${group ? 'groups/' : ''}${id}?v=${version}`;
 
 // Made in the browser: square, this many pixels a side, as JPEG
 export const PHOTO_SIZE = 256;

@@ -13,6 +13,7 @@
 	import Switch from '$lib/components/Switch.svelte';
 	import UserIcon from '$lib/components/UserIcon.svelte';
 	import VerifiedBadge from '$lib/components/VerifiedBadge.svelte';
+	import { groupIcon } from '$lib/icons';
 	import { copyText, shareLink } from '$lib/share';
 	import { INVITE_CLOSED, SHARE_CHOICES, SHARE_NOTES } from '$lib/sharing';
 
@@ -37,8 +38,8 @@
 	let approval = $state(data.group.approval);
 	let approvalForm = $state<HTMLFormElement>();
 
-	// Members whose timetables can be laid over, at most as many as the overlay takes
-	const overlayWith = $derived(data.members.filter((m) => m.visible).map((m) => m.id).slice(0, 20));
+	// Whether there is a timetable to lay over
+	const overlayable = $derived(data.members.some((m) => m.visible && m.share !== 'none'));
 
 	// What the owner may do to a member, and what an admin may (only to members who aren't admins)
 	const canAct = (m: (typeof data.members)[number]) =>
@@ -79,6 +80,10 @@
 	<title>{data.group.name} · コマあわせ</title>
 </svelte:head>
 
+{#snippet leading()}
+	<UserIcon user={groupIcon(data.group)} size={36} />
+{/snippet}
+
 {#snippet trailing()}
 	<button class="icon-button" type="button" aria-label="グループのメニュー" onclick={() => (menu = true)}>
 		<Icon name="more" size={22} />
@@ -86,7 +91,7 @@
 {/snippet}
 
 <div class="ui-page">
-	<PageHeader title={data.group.name} back="/friends" {trailing} />
+	<PageHeader title={data.group.name} back="/friends?tab=groups" {leading} {trailing} />
 
 	<section class="ui-section">
 		<form
@@ -114,8 +119,8 @@
 	</section>
 
 	<section class="ui-section group-actions">
-		{#if overlayWith.length}
-			<a class="btn btn-primary" href="/overlay?with={overlayWith.join(',')}"><Icon name="overlap" size={18} />メンバーと重ねる</a>
+		{#if overlayable}
+			<a class="btn btn-primary" href="/overlay?group={data.group.id}"><Icon name="overlap" size={18} />メンバーと重ねる</a>
 		{/if}
 		<button class="btn" type="button" onclick={() => (inviting = true)}><Icon name="plus" size={18} />メンバーを招待する</button>
 	</section>
@@ -135,7 +140,7 @@
 						</div>
 						<form method="POST" action="?/approve" use:enhance>
 							<input type="hidden" name="id" value={r.id} />
-							<button class="small" type="submit">承認</button>
+							<button class="small primary" type="submit">承認</button>
 						</form>
 						<form method="POST" action="?/decline" use:enhance>
 							<input type="hidden" name="id" value={r.id} />
@@ -230,6 +235,7 @@
 			>
 		{/if}
 		{#if data.isManager}
+			<a class="ui-row" href="/groups/{data.group.id}/icon"><span>アイコンを変える</span><Icon name="image" size={18} /></a>
 			<button
 				class="ui-row"
 				type="button"
@@ -402,7 +408,7 @@
 			</form>
 		</div>
 		{#if data.isOwner}
-			<p class="ui-note">管理者は、参加の承認、退出させる、招待リンクの作り直しができます。</p>
+			<p class="ui-note">管理者は、参加の承認、退出させる、招待リンクの作り直し、アイコンの変更ができます。</p>
 		{/if}
 	{/if}
 </Sheet>
@@ -434,6 +440,27 @@
 </Sheet>
 
 <style>
+	.small {
+		flex: none;
+		white-space: nowrap;
+		height: 36px;
+		padding: 0 14px;
+		border: 1px solid var(--line-bold);
+		border-radius: 10px;
+		background: var(--surface);
+		color: var(--ink);
+		font-family: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.small.primary {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--surface);
+	}
+
 	.group-actions {
 		gap: 8px;
 	}

@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { ICON_TEXT_MAX, isIconColor, isIconText, type IconColor } from '$lib/icons';
 import type { Db } from './db';
-import { users, type UserIcon } from './db/schema';
-import { photoFromDataUrl, setPhoto } from './photos';
+import { groups, users, type UserIcon } from './db/schema';
+import { photoFromDataUrl, setGroupPhoto, setPhoto } from './photos';
 
 export type IconInput = { text: string; color: IconColor; photo: string | null };
 
@@ -36,4 +36,18 @@ export async function saveIcon(
 		.update(users)
 		.set({ icon: { color, text, ...(kept ? { photo: kept } : {}) } })
 		.where(eq(users.id, user.id));
+}
+
+/** The same for a group's icon */
+export async function saveGroupIcon(db: Db, groupId: string, icon: IconInput) {
+	const { text, color, photo } = icon;
+	if (photo) {
+		await setGroupPhoto(db, groupId, photo, { color, text });
+		return;
+	}
+	// Only the letters and color: another manager or 運営 may have changed the photo meanwhile
+	await db
+		.update(groups)
+		.set({ icon: sql`json_set(coalesce(${groups.icon}, '{}'), '$.color', ${color}, '$.text', ${text})` })
+		.where(eq(groups.id, groupId));
 }

@@ -8,8 +8,19 @@
 		open = $bindable(false),
 		title,
 		onclose,
+		aside,
+		top,
 		children
-	}: { open?: boolean; title: string; onclose?: () => void; children: Snippet } = $props();
+	}: {
+		open?: boolean;
+		title: string;
+		onclose?: () => void;
+		/** Beside the title */
+		aside?: Snippet;
+		/** Under the title; it and the title then stay in place while the rest scrolls */
+		top?: Snippet;
+		children: Snippet;
+	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let closing = $state(false);
@@ -52,8 +63,16 @@
 	}}
 >
 	<div class="sheet">
-		<div class="grabber"><span></span></div>
-		<h2>{title}</h2>
+		<div class="head" class:stuck={!!top}>
+			<div class="grabber"><span></span></div>
+			<div class="title">
+				<!-- A sheet with a field at the top opens on its title, or the keyboard would come up at once -->
+				<!-- svelte-ignore a11y_autofocus, a11y_no_noninteractive_tabindex -->
+				<h2 tabindex={top ? -1 : undefined} autofocus={!!top}>{title}</h2>
+				{@render aside?.()}
+			</div>
+			{@render top?.()}
+		</div>
 		{@render children()}
 	</div>
 </dialog>
@@ -82,6 +101,28 @@
 		padding: 0 16px calc(24px + env(safe-area-inset-bottom));
 	}
 
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.head.stuck {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin: 0 -16px;
+		padding: 0 16px 8px;
+		background: var(--bg);
+	}
+
+	.title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
 	.grabber {
 		display: flex;
 		justify-content: center;
@@ -97,6 +138,7 @@
 
 	h2 {
 		margin: 0;
+		outline: none;
 		font-family: var(--font-display);
 		font-weight: 700;
 		font-size: 18px;

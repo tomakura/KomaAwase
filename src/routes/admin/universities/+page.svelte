@@ -19,7 +19,7 @@
 			{#each data.userUniversities as u (u.id)}
 				<a class="ui-row" href="/admin/universities/{u.id}">
 					<span class="uni">{u.name}</span>
-					<span class="ui-row-value"><span class="value">{u.users}人</span><Icon name="chevron" size={16} /></span>
+					<span class="ui-row-value"><span class="value">{u.domains ? '在籍確認あり · ' : ''}{u.users}人</span><Icon name="chevron" size={16} /></span>
 				</a>
 			{:else}
 				<p class="ui-note">ありません。</p>

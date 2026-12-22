@@ -675,7 +675,18 @@ export const groups = sqliteTable('friend_groups', {
 	inviteUsesLeft: integer('invite_uses_left'),
 	// Whether the owner approves each person who opens the invite
 	approval: integer('approval', { mode: 'boolean' }).notNull().default(false),
+	// As a user's: null until chosen, when the name's first character shows
+	icon: text('icon', { mode: 'json' }).$type<UserIcon>(),
 	createdAt: createdAt()
+});
+
+// A group's icon photo, kept as a user's is (user_photos)
+export const groupPhotos = sqliteTable('group_photos', {
+	groupId: text('group_id')
+		.primaryKey()
+		.references(() => groups.id, { onDelete: 'cascade' }),
+	jpeg: text('jpeg').notNull(),
+	updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 });
 
 export const groupMembers = sqliteTable(

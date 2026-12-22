@@ -2,10 +2,11 @@ import { fail } from '@sveltejs/kit';
 import { desc, eq, sql } from 'drizzle-orm';
 import { requireUser, safeNext } from '$lib/server/auth/next';
 import { feedback } from '$lib/server/db/schema';
+import { FEEDBACK_DAILY_MAX } from '$lib/server/universities';
 import type { Actions, PageServerLoad } from './$types';
 
 const BODY_MAX = 2000;
-const DAILY_MAX = 10;
+const DAILY_MAX = FEEDBACK_DAILY_MAX;
 const KINDS = ['bug', 'request', 'other'] as const;
 
 // How many of the person's own sends 送ったもの lists
