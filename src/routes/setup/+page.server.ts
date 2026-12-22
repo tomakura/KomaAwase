@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { takeNext } from '$lib/server/auth/next';
 import { presetsFor, readDays, readShape, saveTimetableShape, thisYear, timetableSettings } from '$lib/server/setup';
-import { findOrCreateUniversity, listUniversities } from '$lib/server/universities';
+import { findOrCreateUniversity, listUniversities, verifiableNames } from '$lib/server/universities';
 import { verifyBySignIn } from '$lib/server/verify';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -9,10 +9,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) redirect(303, '/login');
 	if (!locals.user.nickname) redirect(303, '/welcome');
 	const year = thisYear();
-	const [list, settings] = await Promise.all([listUniversities(locals.db), timetableSettings(locals.db, locals.user, year)]);
+	const [list, settings, verifiable] = await Promise.all([
+		listUniversities(locals.db),
+		timetableSettings(locals.db, locals.user, year),
+		verifiableNames(locals.db)
+	]);
 	return {
 		year,
 		universities: list.map((u) => u.name),
+		// The universities that take 在籍確認, for what the hint under 大学 says
+		verifiable,
 		presets: presetsFor(list, year),
 		...settings,
 		days: locals.user.daysShown
